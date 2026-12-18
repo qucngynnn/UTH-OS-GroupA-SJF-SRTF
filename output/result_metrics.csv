@@ -1,9 +1,0 @@
-algorithm,process_id,arrival_time,burst_time,start_time,completion_time,turnaround_time,waiting_time,response_time,preemptions
-SJF,P1,0,8,0,8,8,0,0,0
-SJF,P2,1,4,8,12,11,7,7,0
-SJF,P3,2,9,17,26,24,15,15,0
-SJF,P4,3,5,12,17,14,9,9,0
-SRTF,P1,0,8,0,17,17,9,0,1
-SRTF,P2,1,4,1,5,4,0,0,0
-SRTF,P3,2,9,17,26,24,15,15,0
-SRTF,P4,3,5,5,10,7,2,2,0

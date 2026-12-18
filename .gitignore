@@ -26,3 +26,8 @@ cmake-build-*/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Generated runtime outputs & logs
+output/*.csv
+*.log
+*.tmp
