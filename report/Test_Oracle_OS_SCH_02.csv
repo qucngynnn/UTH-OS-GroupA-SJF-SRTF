@@ -1,0 +1,13 @@
+﻿Test Case,Mo ta kich ban,Thuat toan,Expected Avg WT,Actual Avg WT,Expected Avg TAT,Actual Avg TAT,Expected Avg RT,Actual Avg RT,Expected CS,Actual CS,Expected Preemptions,Actual Preemptions,Total Time,CPU Util (%),Ket qua
+sample_input.csv,Ca chuan 4 tien trinh (co preemption),SJF,7.7500,7.7500,14.2500,14.2500,7.7500,7.7500,4,4,0,0,26,100.0000,PASS
+sample_input.csv,Ca chuan 4 tien trinh (co preemption),SRTF,6.5000,6.5000,13.0000,13.0000,4.2500,4.2500,5,5,1,1,26,100.0000,PASS
+normal.csv,Ca thong thuong 5 tien trinh,SJF,4.4000,4.4000,8.0000,8.0000,4.4000,4.4000,5,5,0,0,18,100.0000,PASS
+normal.csv,Ca thong thuong 5 tien trinh,SRTF,3.4000,3.4000,7.0000,7.0000,1.0000,1.0000,7,7,2,2,18,100.0000,PASS
+same_arrival.csv,Tat ca tien trinh den tai t = 0,SJF,6.2000,6.2000,10.8000,10.8000,6.2000,6.2000,5,5,0,0,23,100.0000,PASS
+same_arrival.csv,Tat ca tien trinh den tai t = 0,SRTF,6.2000,6.2000,10.8000,10.8000,6.2000,6.2000,5,5,0,0,23,100.0000,PASS
+tie_case.csv,Hoa burst/remaining + arrival + PID,SJF,5.8333,5.8333,8.8333,8.8333,5.8333,5.8333,6,6,0,0,18,100.0000,PASS
+tie_case.csv,Hoa burst/remaining + arrival + PID,SRTF,5.8333,5.8333,8.8333,8.8333,5.8333,5.8333,6,6,0,0,18,100.0000,PASS
+idle_case.csv,Co khoang CPU ranh (IDLE),SJF,0.7500,0.7500,4.2500,4.2500,0.7500,0.7500,4,4,0,0,24,58.3333,PASS
+idle_case.csv,Co khoang CPU ranh (IDLE),SRTF,0.5000,0.5000,4.0000,4.0000,0.0000,0.0000,5,5,1,1,24,58.3333,PASS
+preemption_case.csv,Trung dung lien tiep nhieu tang,SJF,7.8000,7.8000,12.2000,12.2000,7.8000,7.8000,5,5,0,0,22,100.0000,PASS
+preemption_case.csv,Trung dung lien tiep nhieu tang,SRTF,4.0000,4.0000,8.4000,8.4000,0.2000,0.2000,8,8,3,3,22,100.0000,PASS
