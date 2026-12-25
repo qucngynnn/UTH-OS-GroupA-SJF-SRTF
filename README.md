@@ -1,6 +1,7 @@
 # OS_SCH_02 — So sánh Thuật toán SJF Không độc quyền và SRTF
 
-Đồ án môn **Hệ điều hành** (Nhóm 4 sinh viên — Ngôn ngữ **C++17** — Ứng dụng Desktop Windows).
+Đồ án môn **Hệ điều hành** (Mã HP: `125001` — Nhóm A, 4 sinh viên — Ngôn ngữ **C++17** — Ứng dụng Desktop Windows).
+- **Repository GitHub:** https://github.com/qucngynnn/UTH-OS-GroupA-SJF-SRTF
 
 ## 1. Giới thiệu đề tài
 - **Mã đề tài:** `OS_SCH_02`
@@ -23,7 +24,7 @@ OS_SCH_02_SJF_SRTF/
 │   │   ├── Process.h         # Struct PCB & cấu trúc dữ liệu kết quả/trace
 │   │   ├── Scheduler.h/.cpp  # Cài đặt SJF Non-preemptive & SRTF Preemptive
 │   │   └── CsvHandler.h/.cpp # Đọc/kiểm tra input CSV & xuất metrics/trace CSV
-│   ├── gui/                  # Giao diện Desktop Windows (Qt Widgets / Dear ImGui)
+│   ├── gui/                  # Giao diện Desktop Windows (Native Win32 API + GDI)
 │   │   ├── main.cpp
 │   │   ├── MainWindow.h/.cpp
 │   │   ├── GanttChartWidget.h/.cpp
@@ -124,10 +125,10 @@ g++ -std=c++17 -O2 -Wall -Wextra -mwindows -static -Isource/core -Isource/gui so
 
 ---
 
-## 7. Phân công Nhóm (4 Thành viên)
-| Thành viên | Vai trò | Phạm vi phụ trách |
-| :--- | :--- | :--- |
-| Thành viên 1 (Nhóm trưởng) | Kiến trúc & Lõi SRTF | Thiết kế PCB/`Scheduler`, cài đặt SRTF, quản lý Git & tổng hợp báo cáo |
-| Thành viên 2 | Lõi SJF, CSV & Benchmark | Cài đặt SJF, `CsvHandler`, Stress Test (`std::chrono`) |
-| Thành viên 3 | Giao diện Desktop (GUI) | Cửa sổ chính, bảng tiến trình, Step-by-step, Ready Queue & bảng chỉ số |
-| Thành viên 4 | Gantt Chart, Kiểm thử & Demo | Vẽ biểu đồ Gantt SJF vs SRTF, Test Oracle (Excel), video demo & `README.md` |
+## 7. Phân công Nhóm A (4 Thành viên)
+| STT | Họ và tên | Vai trò & Phạm vi phụ trách | Tỉ lệ đóng góp |
+| :---: | :--- | :--- | :---: |
+| 1 | **Nguyễn Tấn Quốc** | Xây dựng cấu trúc dữ liệu tiến trình (PCB), cài đặt lõi thuật toán SJF & SRTF, quản lý mã nguồn GitHub và tổng hợp báo cáo | `35%` |
+| 2 | **Võ Tường Thuật** | Thiết kế và lập trình giao diện Desktop Windows (Win32 API + GDI), xử lý đọc/ghi CSV, chạy kiểm thử và đối chiếu kết quả | `35%` |
+| 3 | **Nguyễn Trọng Phúc** | Chuẩn bị bộ dữ liệu kiểm thử mẫu, đối chiếu Test Oracle, chạy thử nghiệm các kịch bản và rà soát tài liệu | `15%` |
+| 4 | **Nguyễn Văn Thịnh** | Tổng hợp báo cáo tiến độ, xây dựng nội dung trình chiếu PowerPoint và kiểm tra quy cách đóng gói nộp bài | `15%` |
