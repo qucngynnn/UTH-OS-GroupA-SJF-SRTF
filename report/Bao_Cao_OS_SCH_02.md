@@ -219,12 +219,12 @@ Kết quả đo ngày 25/12/2026 cho thấy thời gian thực thi tăng gần t
 3. Chưa mô phỏng CPU đa nhân (multi-core), trạng thái chờ I/O (`Blocked/Waiting`) và cơ chế *Aging* để chống *Starvation*.
 
 ### 6.3. Phân công & Contribution Statement (Nhóm A — 4 thành viên)
-| STT | Họ và tên | Vai trò & Nhiệm vụ phụ trách | Tỉ lệ đóng góp |
+| STT | Họ và tên | Vai trò & Nhiệm vụ phụ trách | Mức độ hoàn thành |
 | :---: | :--- | :--- | :---: |
-| 1 | **Nguyễn Tấn Quốc** | Xây dựng cấu trúc dữ liệu tiến trình (PCB), cài đặt lõi thuật toán SJF & SRTF, quản lý mã nguồn GitHub, tổng hợp báo cáo và slide trình chiếu | `50%` |
-| 2 | **Võ Tường Thuật** | Thiết kế và lập trình giao diện Desktop Windows (Win32 API + GDI), xử lý đọc/ghi CSV, chạy kiểm thử và đối chiếu Test Oracle | `50%` |
-| 3 | **Nguyễn Trọng Phúc** | Chưa tham gia thực hiện công việc / chưa có đóng góp được ghi nhận | `0%` |
-| 4 | **Nguyễn Văn Thịnh** | Chưa tham gia thực hiện công việc / chưa có đóng góp được ghi nhận | `0%` |
+| 1 | **Nguyễn Tấn Quốc** | Xây dựng cấu trúc dữ liệu tiến trình (PCB), cài đặt lõi thuật toán SJF & SRTF, quản lý mã nguồn GitHub, tổng hợp báo cáo và slide trình chiếu | `100%` |
+| 2 | **Võ Tường Thuật** | Thiết kế và lập trình giao diện Desktop Windows (Win32 API + GDI), xử lý đọc/ghi CSV, chạy kiểm thử và đối chiếu Test Oracle | `100%` |
+| 3 | **Nguyễn Trọng Phúc** | Hỗ trợ viết báo cáo, rà soát tài liệu và chuẩn bị slide thuyết trình (hoàn thành một phần) | `50%` |
+| 4 | **Nguyễn Văn Thịnh** | Hỗ trợ viết báo cáo, rà soát tài liệu và chuẩn bị slide thuyết trình (hoàn thành một phần) | `50%` |
 
 ### 6.4. Khai báo sử dụng công cụ AI
 Trong quá trình thực hiện bài tập lớn, nhóm có sử dụng công cụ AI hỗ trợ (gợi ý cấu trúc khung mã nguồn mô phỏng, rà soát chính tả/trình bày báo cáo và định dạng tài liệu). Toàn bộ logic thuật toán SJF/SRTF, quy tắc xử lý hòa (tie-breaking), dữ liệu kiểm thử CSV, kết quả đo hiệu năng (`std::chrono`) và bảng đối chiếu Test Oracle đều do nhóm tự biên dịch, chạy kiểm chứng thực tế trên máy cục bộ và nắm rõ nguyên lý hoạt động.
