@@ -223,7 +223,7 @@ Kết quả đo ngày 25/12/2026 cho thấy thời gian thực thi tăng gần t
 | :---: | :--- | :--- | :---: |
 | 1 | **Nguyễn Tấn Quốc** | Xây dựng cấu trúc dữ liệu tiến trình (PCB), cài đặt lõi thuật toán SJF & SRTF, quản lý mã nguồn GitHub, tổng hợp báo cáo và slide trình chiếu | `100%` |
 | 2 | **Võ Tường Thuật** | Thiết kế và lập trình giao diện Desktop Windows (Win32 API + GDI), xử lý đọc/ghi CSV, chạy kiểm thử và đối chiếu Test Oracle | `100%` |
-| 3 | **Nguyễn Trọng Phúc** | Chưa tham gia thực hiện công việc / không phản hồi, chưa có đóng góp được ghi nhận | `0%` |
+| 3 | **Nguyễn Trọng Phúc** | Hỗ trợ viết báo cáo, rà soát tài liệu và chuẩn bị slide thuyết trình (hoàn thành một phần) | `50%` |
 | 4 | **Nguyễn Văn Thịnh** | Hỗ trợ viết báo cáo, rà soát tài liệu và chuẩn bị slide thuyết trình (hoàn thành một phần) | `50%` |
 
 ### 6.4. Khai báo sử dụng công cụ AI
