@@ -25,12 +25,15 @@ private:
     LRESULT handleMessage(UINT msg, WPARAM wParam, LPARAM lParam);
 
     void onCreate();
+    void onPaint();
+    void onDrawItem(const DRAWITEMSTRUCT* dis);
     void onSize(int width, int height);
     void onCommand(WORD id, WORD code);
     void onTimer(UINT_PTR timer_id);
 
     void createControls();
     void layoutControls(int width, int height);
+    void updateListViewColumns();
 
     void loadDefaultSampleIfAvailable();
     void loadFromCsvPath(const std::string& path, bool show_error_box);
@@ -56,7 +59,15 @@ private:
     HWND hwnd_ = nullptr;
     HFONT ui_font_ = nullptr;
     HFONT ui_bold_font_ = nullptr;
+    HFONT ui_title_font_ = nullptr;
     HBRUSH bg_brush_ = nullptr;
+    HBRUSH card_brush_ = nullptr;
+
+    // Card bounding rects (ve trong WM_PAINT)
+    RECT rect_toolbar_{};
+    RECT rect_card_input_{};
+    RECT rect_card_summary_{};
+    RECT rect_card_metrics_{};
 
     // Toolbar controls
     HWND btn_load_ = nullptr;

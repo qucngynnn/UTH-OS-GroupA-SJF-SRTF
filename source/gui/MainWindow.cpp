@@ -8,7 +8,6 @@
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
-#include <unordered_set>
 
 namespace os_sch::gui {
 
@@ -17,6 +16,7 @@ namespace fs = std::filesystem;
 namespace {
 
 constexpr const wchar_t* kMainClassName = L"OS_SCH_02_MainWindow";
+constexpr int kToolbarHeight = 54;
 
 enum ControlId : int {
     ID_BTN_LOAD = 101,
@@ -57,6 +57,10 @@ void addListViewColumn(HWND lv, int col, const wchar_t* title, int width, int fm
     lvc.cx = width;
     lvc.pszText = const_cast<LPWSTR>(title);
     SendMessageW(lv, LVM_INSERTCOLUMNW, static_cast<WPARAM>(col), reinterpret_cast<LPARAM>(&lvc));
+}
+
+void setListViewColumnWidth(HWND lv, int col, int width) {
+    SendMessageW(lv, LVM_SETCOLUMNWIDTH, static_cast<WPARAM>(col), MAKELPARAM(width, 0));
 }
 
 int insertListViewRow(HWND lv, int row, const std::wstring& first_col) {
@@ -104,12 +108,21 @@ std::wstring getWindowTextString(HWND ctrl) {
     return buf;
 }
 
+COLORREF darkenColor(COLORREF c, int delta) {
+    const int r = std::max(0, static_cast<int>(GetRValue(c)) - delta);
+    const int g = std::max(0, static_cast<int>(GetGValue(c)) - delta);
+    const int b = std::max(0, static_cast<int>(GetBValue(c)) - delta);
+    return RGB(r, g, b);
+}
+
 } // namespace
 
 MainWindow::~MainWindow() {
     if (ui_font_) DeleteObject(ui_font_);
     if (ui_bold_font_) DeleteObject(ui_bold_font_);
+    if (ui_title_font_) DeleteObject(ui_title_font_);
     if (bg_brush_) DeleteObject(bg_brush_);
+    if (card_brush_) DeleteObject(card_brush_);
 }
 
 bool MainWindow::create(int nCmdShow) {
@@ -130,15 +143,17 @@ bool MainWindow::create(int nCmdShow) {
     }
 
     bg_brush_ = CreateSolidBrush(RGB(241, 245, 249));
-    ui_font_ = createUiFont(-14, FW_NORMAL);
-    ui_bold_font_ = createUiFont(-14, FW_SEMIBOLD);
+    card_brush_ = CreateSolidBrush(RGB(255, 255, 255));
+    ui_font_ = createUiFont(-13, FW_NORMAL);
+    ui_bold_font_ = createUiFont(-13, FW_SEMIBOLD);
+    ui_title_font_ = createUiFont(-15, FW_BOLD);
 
     hwnd_ = CreateWindowExW(
         0,
         kMainClassName,
         L"OS_SCH_02 \u2014 M\u00F4 ph\u1ECFng & So s\u00E1nh SJF Kh\u00F4ng \u0111\u1ED9c quy\u1EC1n vs SRTF",
         WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-        CW_USEDEFAULT, CW_USEDEFAULT, 1280, 820,
+        CW_USEDEFAULT, CW_USEDEFAULT, 1360, 880,
         nullptr,
         nullptr,
         hInst,
@@ -184,14 +199,22 @@ LRESULT MainWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
             onCreate();
             return 0;
 
+        case WM_PAINT:
+            onPaint();
+            return 0;
+
+        case WM_DRAWITEM:
+            onDrawItem(reinterpret_cast<const DRAWITEMSTRUCT*>(lParam));
+            return TRUE;
+
         case WM_SIZE:
             onSize(LOWORD(lParam), HIWORD(lParam));
             return 0;
 
         case WM_GETMINMAXINFO: {
             auto* mmi = reinterpret_cast<MINMAXINFO*>(lParam);
-            mmi->ptMinTrackSize.x = 1020;
-            mmi->ptMinTrackSize.y = 660;
+            mmi->ptMinTrackSize.x = 1060;
+            mmi->ptMinTrackSize.y = 700;
             return 0;
         }
 
@@ -205,9 +228,9 @@ LRESULT MainWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
 
         case WM_CTLCOLORSTATIC: {
             HDC hdc = reinterpret_cast<HDC>(wParam);
-            SetBkColor(hdc, RGB(241, 245, 249));
+            SetBkColor(hdc, RGB(255, 255, 255));
             SetTextColor(hdc, RGB(15, 23, 42));
-            return reinterpret_cast<LRESULT>(bg_brush_);
+            return reinterpret_cast<LRESULT>(card_brush_);
         }
 
         case WM_COMMAND:
@@ -236,32 +259,128 @@ void MainWindow::onCreate() {
     loadDefaultSampleIfAvailable();
 }
 
+void MainWindow::onPaint() {
+    PAINTSTRUCT ps{};
+    HDC hdc = BeginPaint(hwnd_, &ps);
+
+    // Thanh toolbar trang o tren cung + duong ke duoi
+    FillRect(hdc, &rect_toolbar_, card_brush_);
+    HPEN div_pen = CreatePen(PS_SOLID, 1, RGB(203, 213, 225));
+    HPEN old_pen = reinterpret_cast<HPEN>(SelectObject(hdc, div_pen));
+    MoveToEx(hdc, rect_toolbar_.left, rect_toolbar_.bottom - 1, nullptr);
+    LineTo(hdc, rect_toolbar_.right, rect_toolbar_.bottom - 1);
+    SelectObject(hdc, old_pen);
+    DeleteObject(div_pen);
+
+    // Ve cac Card bo tron trang cho 3 vung ListView
+    auto drawCard = [&](const RECT& rc, COLORREF accent) {
+        if (rc.right <= rc.left || rc.bottom <= rc.top) return;
+        fillRoundRect(hdc, rc, 10, RGB(255, 255, 255), RGB(203, 213, 225));
+        RECT bar{rc.left + 14, rc.top + 12, rc.left + 18, rc.top + 30};
+        fillRoundRectSolid(hdc, bar, 2, accent);
+    };
+
+    drawCard(rect_card_input_, RGB(37, 99, 235));
+    drawCard(rect_card_summary_, RGB(124, 58, 237));
+    drawCard(rect_card_metrics_, RGB(245, 158, 11));
+
+    EndPaint(hwnd_, &ps);
+}
+
+void MainWindow::onDrawItem(const DRAWITEMSTRUCT* dis) {
+    if (!dis || dis->CtlType != ODT_BUTTON) {
+        return;
+    }
+
+    HDC hdc = dis->hDC;
+    const RECT& rc = dis->rcItem;
+    const bool pressed = (dis->itemState & ODS_SELECTED) != 0;
+
+    COLORREF fill_col = RGB(248, 250, 252);
+    COLORREF border_col = RGB(203, 213, 225);
+    COLORREF text_col = RGB(15, 23, 42);
+    bool use_bold = false;
+
+    switch (dis->CtlID) {
+        case ID_BTN_RUN:
+            fill_col = RGB(37, 99, 235);
+            border_col = RGB(29, 78, 216);
+            text_col = RGB(255, 255, 255);
+            use_bold = true;
+            break;
+        case ID_BTN_PLAY:
+            if (is_playing_) {
+                fill_col = RGB(5, 150, 105);
+                border_col = RGB(4, 120, 87);
+                text_col = RGB(255, 255, 255);
+            } else {
+                fill_col = RGB(236, 253, 245);
+                border_col = RGB(16, 185, 129);
+                text_col = RGB(4, 120, 87);
+            }
+            use_bold = true;
+            break;
+        case ID_BTN_ADD:
+            fill_col = RGB(239, 246, 255);
+            border_col = RGB(59, 130, 246);
+            text_col = RGB(29, 78, 216);
+            use_bold = true;
+            break;
+        case ID_BTN_DEL:
+            fill_col = RGB(254, 242, 242);
+            border_col = RGB(248, 113, 113);
+            text_col = RGB(185, 28, 28);
+            use_bold = true;
+            break;
+        default:
+            break;
+    }
+
+    if (pressed) {
+        fill_col = darkenColor(fill_col, 18);
+    }
+
+    // Xoa nen trang phia sau goc bo tron
+    FillRect(hdc, &rc, card_brush_);
+    RECT btn_rc{rc.left + 1, rc.top + 1, rc.right - 1, rc.bottom - 1};
+    fillRoundRect(hdc, btn_rc, 8, fill_col, border_col);
+
+    wchar_t text[128]{};
+    GetWindowTextW(dis->hwndItem, text, 128);
+
+    SetBkMode(hdc, TRANSPARENT);
+    SetTextColor(hdc, text_col);
+    HFONT old_font = reinterpret_cast<HFONT>(SelectObject(hdc, use_bold ? ui_bold_font_ : ui_font_));
+    DrawTextW(hdc, text, -1, &btn_rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    SelectObject(hdc, old_font);
+}
+
 void MainWindow::createControls() {
     HINSTANCE hInst = GetModuleHandleW(nullptr);
     auto makeBtn = [&](int id, const wchar_t* text) -> HWND {
         HWND h = CreateWindowExW(
             0, L"BUTTON", text,
-            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
-            0, 0, 100, 30, hwnd_,
+            WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+            0, 0, 100, 32, hwnd_,
             reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), hInst, nullptr);
         SendMessageW(h, WM_SETFONT, reinterpret_cast<WPARAM>(ui_font_), TRUE);
         return h;
     };
 
-    auto makeLabel = [&](int id, const wchar_t* text, bool bold = true) -> HWND {
+    auto makeLabel = [&](int id, const wchar_t* text, HFONT font) -> HWND {
         HWND h = CreateWindowExW(
             0, L"STATIC", text,
-            WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE,
-            0, 0, 100, 22, hwnd_,
+            WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE | SS_NOPREFIX,
+            0, 0, 100, 24, hwnd_,
             reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), hInst, nullptr);
-        SendMessageW(h, WM_SETFONT, reinterpret_cast<WPARAM>(bold ? ui_bold_font_ : ui_font_), TRUE);
+        SendMessageW(h, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
         return h;
     };
 
     auto makeListView = [&](int id) -> HWND {
         HWND lv = CreateWindowExW(
-            WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
-            WS_CHILD | WS_VISIBLE | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS,
+            0, WC_LISTVIEWW, L"",
+            WS_CHILD | WS_VISIBLE | WS_BORDER | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS,
             0, 0, 100, 100, hwnd_,
             reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), hInst, nullptr);
         SendMessageW(lv, LVM_SETEXTENDEDLISTVIEWSTYLE, 0,
@@ -289,10 +408,10 @@ void MainWindow::createControls() {
     SendMessageW(combo_algo_, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Trace: SJF"));
     SendMessageW(combo_algo_, CB_SETCURSEL, 0, 0);
 
-    lbl_status_ = makeLabel(ID_LBL_STATUS, L"S\u1EB5n s\u00E0ng", false);
+    lbl_status_ = makeLabel(ID_LBL_STATUS, L"S\u1EB5n s\u00E0ng", ui_bold_font_);
 
     // Input table + inline editor
-    lbl_input_ = makeLabel(ID_LBL_INPUT, L"Danh s\u00E1ch ti\u1EBFn tr\u00ECnh Input (CSV)");
+    lbl_input_ = makeLabel(ID_LBL_INPUT, L"Danh s\u00E1ch ti\u1EBFn tr\u00ECnh Input (CSV)", ui_title_font_);
     lv_input_ = makeListView(ID_LV_INPUT);
     addListViewColumn(lv_input_, 0, L"Process ID", 110);
     addListViewColumn(lv_input_, 1, L"Arrival Time", 95, LVCFMT_RIGHT);
@@ -300,9 +419,9 @@ void MainWindow::createControls() {
 
     auto makeEdit = [&](int id, const wchar_t* placeholder) -> HWND {
         HWND e = CreateWindowExW(
-            WS_EX_CLIENTEDGE, L"EDIT", L"",
-            WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
-            0, 0, 60, 26, hwnd_,
+            0, L"EDIT", L"",
+            WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL,
+            0, 0, 60, 28, hwnd_,
             reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), hInst, nullptr);
         SendMessageW(e, WM_SETFONT, reinterpret_cast<WPARAM>(ui_font_), TRUE);
         SendMessageW(e, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(placeholder));
@@ -319,7 +438,7 @@ void MainWindow::createControls() {
     queue_view_.create(hwnd_, ID_QUEUE_VIEW, 0, 0, 300, 200);
 
     // Summary table
-    lbl_summary_ = makeLabel(ID_LBL_SUMMARY, L"So s\u00E1nh t\u1ED5ng h\u1EE3p SJF vs SRTF");
+    lbl_summary_ = makeLabel(ID_LBL_SUMMARY, L"So s\u00E1nh t\u1ED5ng h\u1EE3p SJF vs SRTF", ui_title_font_);
     lv_summary_ = makeListView(ID_LV_SUMMARY);
     addListViewColumn(lv_summary_, 0, L"Ch\u1EC9 s\u1ED1", 170);
     addListViewColumn(lv_summary_, 1, L"SJF", 85, LVCFMT_RIGHT);
@@ -330,7 +449,7 @@ void MainWindow::createControls() {
     gantt_view_.create(hwnd_, ID_GANTT_VIEW, 0, 0, 800, 200);
 
     // Detailed metrics table
-    lbl_metrics_ = makeLabel(ID_LBL_METRICS, L"B\u1EA3ng ch\u1EC9 s\u1ED1 chi ti\u1EBFt t\u1EEBng ti\u1EBFn tr\u00ECnh");
+    lbl_metrics_ = makeLabel(ID_LBL_METRICS, L"B\u1EA3ng ch\u1EC9 s\u1ED1 chi ti\u1EBFt t\u1EEBng ti\u1EBFn tr\u00ECnh", ui_title_font_);
     lv_metrics_ = makeListView(ID_LV_METRICS);
     addListViewColumn(lv_metrics_, 0, L"Thu\u1EADt to\u00E1n", 95);
     addListViewColumn(lv_metrics_, 1, L"Process ID", 95);
@@ -349,75 +468,120 @@ void MainWindow::onSize(int width, int height) {
         return;
     }
     layoutControls(width, height);
+    InvalidateRect(hwnd_, nullptr, TRUE);
 }
 
 void MainWindow::layoutControls(int width, int height) {
     const int margin = 12;
-    const int gap = 10;
+    const int gap = 12;
+    const int pad = 12;
+
+    rect_toolbar_ = RECT{0, 0, width, kToolbarHeight};
 
     // Toolbar
     int x = margin;
-    const int ty = 10;
-    const int bh = 30;
+    const int ty = 11;
+    const int bh = 32;
     MoveWindow(btn_load_, x, ty, 102, bh, TRUE); x += 108;
-    MoveWindow(btn_run_, x, ty, 118, bh, TRUE); x += 124;
+    MoveWindow(btn_run_, x, ty, 128, bh, TRUE); x += 134;
     MoveWindow(btn_reset_, x, ty, 78, bh, TRUE); x += 84;
-    MoveWindow(btn_prev_, x, ty, 102, bh, TRUE); x += 108;
-    MoveWindow(btn_next_, x, ty, 98, bh, TRUE); x += 104;
-    MoveWindow(btn_play_, x, ty, 92, bh, TRUE); x += 98;
-    MoveWindow(combo_algo_, x, ty + 2, 125, 120, TRUE); x += 133;
-    MoveWindow(btn_export_, x, ty, 100, bh, TRUE); x += 110;
-    MoveWindow(lbl_status_, x, ty + 2, std::max(120, width - x - margin), 26, TRUE);
+    MoveWindow(btn_prev_, x, ty, 106, bh, TRUE); x += 112;
+    MoveWindow(btn_next_, x, ty, 102, bh, TRUE); x += 108;
+    MoveWindow(btn_play_, x, ty, 94, bh, TRUE); x += 100;
+    MoveWindow(combo_algo_, x, ty + 4, 124, 120, TRUE); x += 132;
+    MoveWindow(btn_export_, x, ty, 100, bh, TRUE); x += 112;
+    MoveWindow(lbl_status_, x, ty + 4, std::max(140, width - x - margin), 24, TRUE);
 
-    const int content_top = 50;
-    const int avail_h = std::max(450, height - content_top - margin);
-    const int upper_h = std::max(230, static_cast<int>(avail_h * 0.38));
-    const int gantt_h = std::max(165, static_cast<int>(avail_h * 0.27));
-    const int lower_h = std::max(130, avail_h - upper_h - gantt_h - gap * 2);
+    const int content_top = kToolbarHeight + margin;
+    const int avail_h = std::max(500, height - content_top - margin);
+    const int upper_h = std::max(245, static_cast<int>(avail_h * 0.36));
+    const int gantt_h = std::max(175, static_cast<int>(avail_h * 0.27));
+    const int lower_h = std::max(165, avail_h - upper_h - gantt_h - gap * 2);
 
     const int total_w = width - margin * 2 - gap * 2;
-    const int left_w = std::max(300, static_cast<int>(total_w * 0.28));
-    const int mid_w = std::max(300, static_cast<int>(total_w * 0.34));
-    const int right_w = std::max(320, total_w - left_w - mid_w);
+    const int left_w = std::max(310, static_cast<int>(total_w * 0.28));
+    const int mid_w = std::max(320, static_cast<int>(total_w * 0.34));
+    const int right_w = std::max(340, total_w - left_w - mid_w);
 
     const int x_left = margin;
     const int x_mid = x_left + left_w + gap;
     const int x_right = x_mid + mid_w + gap;
 
-    // Left: Input table + inline add/delete
-    MoveWindow(lbl_input_, x_left, content_top, left_w, 22, TRUE);
-    const int editor_h = 28;
-    const int lv_in_h = std::max(120, upper_h - 24 - editor_h - 6);
-    MoveWindow(lv_input_, x_left, content_top + 24, left_w, lv_in_h, TRUE);
+    // Left card: Input table + inline add/delete
+    rect_card_input_ = RECT{x_left, content_top, x_left + left_w, content_top + upper_h};
+    MoveWindow(lbl_input_, x_left + 26, content_top + 9, left_w - 38, 24, TRUE);
 
-    const int ey = content_top + 24 + lv_in_h + 6;
+    const int editor_h = 28;
+    const int lv_in_top = content_top + 40;
+    const int lv_in_h = std::max(120, upper_h - 40 - editor_h - pad - 8);
+    MoveWindow(lv_input_, x_left + pad, lv_in_top, left_w - pad * 2, lv_in_h, TRUE);
+
+    const int ey = lv_in_top + lv_in_h + 8;
+    const int inner_w = left_w - pad * 2;
     const int del_w = 56;
     const int add_w = 60;
-    const int fields_w = left_w - del_w - add_w - 16;
-    const int pid_w = std::max(70, fields_w * 40 / 100);
-    const int num_w = std::max(45, (fields_w - pid_w - 8) / 2);
-    int ex = x_left;
+    const int fields_w = inner_w - del_w - add_w - 16;
+    const int pid_w = std::max(72, fields_w * 42 / 100);
+    const int num_w = std::max(46, (fields_w - pid_w - 8) / 2);
+    int ex = x_left + pad;
     MoveWindow(edit_pid_, ex, ey, pid_w, editor_h, TRUE); ex += pid_w + 4;
     MoveWindow(edit_arr_, ex, ey, num_w, editor_h, TRUE); ex += num_w + 4;
     MoveWindow(edit_burst_, ex, ey, num_w, editor_h, TRUE); ex += num_w + 4;
     MoveWindow(btn_add_, ex, ey, add_w, editor_h, TRUE); ex += add_w + 4;
     MoveWindow(btn_del_, ex, ey, del_w, editor_h, TRUE);
 
-    // Middle: QueueView
+    // Middle card: QueueView
     queue_view_.setBounds(x_mid, content_top, mid_w, upper_h);
 
-    // Right: Summary table
-    MoveWindow(lbl_summary_, x_right, content_top, right_w, 22, TRUE);
-    MoveWindow(lv_summary_, x_right, content_top + 24, right_w, upper_h - 24, TRUE);
+    // Right card: Summary table
+    rect_card_summary_ = RECT{x_right, content_top, x_right + right_w, content_top + upper_h};
+    MoveWindow(lbl_summary_, x_right + 26, content_top + 9, right_w - 38, 24, TRUE);
+    MoveWindow(lv_summary_, x_right + pad, content_top + 40, right_w - pad * 2, upper_h - 40 - pad, TRUE);
 
-    // Middle full-width: Gantt chart
+    // Middle full-width card: Gantt chart
     const int gantt_y = content_top + upper_h + gap;
     gantt_view_.setBounds(margin, gantt_y, width - margin * 2, gantt_h);
 
-    // Bottom full-width: Detailed metrics
+    // Bottom full-width card: Detailed metrics
     const int metrics_y = gantt_y + gantt_h + gap;
-    MoveWindow(lbl_metrics_, margin, metrics_y, width - margin * 2, 22, TRUE);
-    MoveWindow(lv_metrics_, margin, metrics_y + 24, width - margin * 2, std::max(80, lower_h - 24), TRUE);
+    const int full_w = width - margin * 2;
+    rect_card_metrics_ = RECT{margin, metrics_y, margin + full_w, metrics_y + lower_h};
+    MoveWindow(lbl_metrics_, margin + 26, metrics_y + 9, full_w - 38, 24, TRUE);
+    MoveWindow(lv_metrics_, margin + pad, metrics_y + 40, full_w - pad * 2, std::max(80, lower_h - 40 - pad), TRUE);
+
+    updateListViewColumns();
+}
+
+void MainWindow::updateListViewColumns() {
+    auto clientWidth = [](HWND lv) -> int {
+        RECT r{};
+        GetClientRect(lv, &r);
+        return std::max(100, static_cast<int>(r.right - r.left) - 4);
+    };
+
+    const int in_w = clientWidth(lv_input_);
+    setListViewColumnWidth(lv_input_, 0, in_w * 38 / 100);
+    setListViewColumnWidth(lv_input_, 1, in_w * 31 / 100);
+    setListViewColumnWidth(lv_input_, 2, in_w - (in_w * 38 / 100) - (in_w * 31 / 100));
+
+    const int sum_w = clientWidth(lv_summary_);
+    const int c0 = sum_w * 38 / 100;
+    const int c1 = sum_w * 19 / 100;
+    const int c2 = sum_w * 19 / 100;
+    setListViewColumnWidth(lv_summary_, 0, c0);
+    setListViewColumnWidth(lv_summary_, 1, c1);
+    setListViewColumnWidth(lv_summary_, 2, c2);
+    setListViewColumnWidth(lv_summary_, 3, sum_w - c0 - c1 - c2);
+
+    const int met_w = clientWidth(lv_metrics_);
+    const int weights[10] = {9, 11, 9, 9, 9, 11, 11, 10, 10, 11};
+    int used = 0;
+    for (int i = 0; i < 9; ++i) {
+        const int cw = met_w * weights[i] / 100;
+        setListViewColumnWidth(lv_metrics_, i, cw);
+        used += cw;
+    }
+    setListViewColumnWidth(lv_metrics_, 9, met_w - used);
 }
 
 void MainWindow::onCommand(WORD id, WORD code) {
@@ -485,7 +649,6 @@ void MainWindow::loadDefaultSampleIfAvailable() {
             return;
         }
     }
-    // Neu khong co file tren dia, nap san vi du nho trong bo nho
     input_processes_ = {
         {"P1", 0, 8, 8},
         {"P2", 1, 4, 4},
@@ -712,6 +875,7 @@ void MainWindow::toggleAutoPlay() {
         }
         is_playing_ = true;
         SetWindowTextW(btn_play_, L"T\u1EA1m d\u1EEBng");
+        InvalidateRect(btn_play_, nullptr, TRUE);
         SetTimer(hwnd_, ID_TIMER_PLAY, 700, nullptr);
     }
 }
@@ -721,6 +885,7 @@ void MainWindow::stopAutoPlay() {
         KillTimer(hwnd_, ID_TIMER_PLAY);
         is_playing_ = false;
         SetWindowTextW(btn_play_, L"T\u1EF1 \u0111\u1ED9ng");
+        InvalidateRect(btn_play_, nullptr, TRUE);
     }
 }
 
@@ -751,6 +916,22 @@ void MainWindow::populateSummaryList() {
     const auto& s1 = sjf_result_.summary;
     const auto& s2 = srtf_result_.summary;
 
+    auto sumTotals = [](const SimulationResult& res, long long& wt, long long& tat, long long& rt) {
+        wt = 0;
+        tat = 0;
+        rt = 0;
+        for (const auto& p : res.processes) {
+            wt += p.waiting_time;
+            tat += p.turnaround_time;
+            rt += p.response_time;
+        }
+    };
+
+    long long wt1 = 0, tat1 = 0, rt1 = 0;
+    long long wt2 = 0, tat2 = 0, rt2 = 0;
+    sumTotals(sjf_result_, wt1, tat1, rt1);
+    sumTotals(srtf_result_, wt2, tat2, rt2);
+
     auto addRow = [&](int idx, const wchar_t* name, const std::wstring& v1,
                       const std::wstring& v2, const std::wstring& diff) {
         const int r = insertListViewRow(lv_summary_, idx, name);
@@ -759,19 +940,26 @@ void MainWindow::populateSummaryList() {
         setListViewCell(lv_summary_, r, 3, diff);
     };
 
-    addRow(0, L"Avg Waiting Time", formatDouble(s1.avg_waiting_time), formatDouble(s2.avg_waiting_time),
+    int row = 0;
+    addRow(row++, L"Total Waiting Time", formatInt(wt1), formatInt(wt2),
+           formatSignedDouble(static_cast<double>(wt2 - wt1), 0));
+    addRow(row++, L"Avg Waiting Time", formatDouble(s1.avg_waiting_time), formatDouble(s2.avg_waiting_time),
            formatSignedDouble(s2.avg_waiting_time - s1.avg_waiting_time));
-    addRow(1, L"Avg Turnaround Time", formatDouble(s1.avg_turnaround_time), formatDouble(s2.avg_turnaround_time),
+    addRow(row++, L"Total Turnaround Time", formatInt(tat1), formatInt(tat2),
+           formatSignedDouble(static_cast<double>(tat2 - tat1), 0));
+    addRow(row++, L"Avg Turnaround Time", formatDouble(s1.avg_turnaround_time), formatDouble(s2.avg_turnaround_time),
            formatSignedDouble(s2.avg_turnaround_time - s1.avg_turnaround_time));
-    addRow(2, L"Avg Response Time", formatDouble(s1.avg_response_time), formatDouble(s2.avg_response_time),
+    addRow(row++, L"Total Response Time", formatInt(rt1), formatInt(rt2),
+           formatSignedDouble(static_cast<double>(rt2 - rt1), 0));
+    addRow(row++, L"Avg Response Time", formatDouble(s1.avg_response_time), formatDouble(s2.avg_response_time),
            formatSignedDouble(s2.avg_response_time - s1.avg_response_time));
-    addRow(3, L"Context Switches", formatInt(s1.total_context_switches), formatInt(s2.total_context_switches),
+    addRow(row++, L"Context Switches", formatInt(s1.total_context_switches), formatInt(s2.total_context_switches),
            formatSignedDouble(static_cast<double>(s2.total_context_switches - s1.total_context_switches), 0));
-    addRow(4, L"Preemptions", formatInt(s1.total_preemptions), formatInt(s2.total_preemptions),
+    addRow(row++, L"Preemptions", formatInt(s1.total_preemptions), formatInt(s2.total_preemptions),
            formatSignedDouble(static_cast<double>(s2.total_preemptions - s1.total_preemptions), 0));
-    addRow(5, L"CPU Utilization (%)", formatDouble(s1.cpu_utilization) + L"%", formatDouble(s2.cpu_utilization) + L"%",
+    addRow(row++, L"CPU Utilization (%)", formatDouble(s1.cpu_utilization) + L"%", formatDouble(s2.cpu_utilization) + L"%",
            formatSignedDouble(s2.cpu_utilization - s1.cpu_utilization) + L"%");
-    addRow(6, L"Exec Time (ms)", formatDouble(s1.execution_time_ms, 3), formatDouble(s2.execution_time_ms, 3),
+    addRow(row++, L"Exec Time (ms)", formatDouble(s1.execution_time_ms, 3), formatDouble(s2.execution_time_ms, 3),
            formatSignedDouble(s2.execution_time_ms - s1.execution_time_ms, 3));
 
     SendMessageW(lv_summary_, WM_SETREDRAW, TRUE, 0);
@@ -839,7 +1027,7 @@ void MainWindow::updateStepViews() {
     gantt_view_.setCursorTime(ev.time, true);
 
     wchar_t buf[128];
-    std::swprintf(buf, 128, L"N = %zu  |  B\u01B0\u1EDBc %zu/%zu  |  t = %lld",
+    std::swprintf(buf, 128, L"N = %zu  \u2022  B\u01B0\u1EDBc %zu/%zu  \u2022  t = %lld",
                   input_processes_.size(), current_step_ + 1, active.trace.size(), ev.time);
     SetWindowTextW(lbl_status_, buf);
 }
