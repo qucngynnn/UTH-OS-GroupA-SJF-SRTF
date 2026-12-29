@@ -44,15 +44,15 @@ bool QueueView::create(HWND parent, int id, int x, int y, int width, int height)
         registered = true;
     }
 
-    font_title_ = createUiFont(-15, FW_SEMIBOLD);
-    font_bold_ = createUiFont(-13, FW_BOLD);
+    font_title_ = createUiFont(-15, FW_BOLD);
+    font_bold_ = createUiFont(-13, FW_SEMIBOLD);
     font_text_ = createUiFont(-13, FW_NORMAL);
 
     hwnd_ = CreateWindowExW(
         0,
         kQueueClassName,
         L"",
-        WS_CHILD | WS_VISIBLE | WS_BORDER,
+        WS_CHILD | WS_VISIBLE,
         x, y, width, height,
         parent,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),
@@ -125,9 +125,16 @@ void QueueView::onPaint() {
     HBITMAP bmp = CreateCompatibleBitmap(hdc_win, w, h);
     HBITMAP old_bmp = reinterpret_cast<HBITMAP>(SelectObject(hdc, bmp));
 
-    HBRUSH bg_brush = CreateSolidBrush(RGB(255, 255, 255));
-    FillRect(hdc, &rc, bg_brush);
-    DeleteObject(bg_brush);
+    // Nen ngoai + Card trang bo tron
+    HBRUSH outer_br = CreateSolidBrush(RGB(241, 245, 249));
+    FillRect(hdc, &rc, outer_br);
+    DeleteObject(outer_br);
+
+    RECT card_rc{0, 0, w, h};
+    fillRoundRect(hdc, card_rc, 10, RGB(255, 255, 255), RGB(203, 213, 225));
+
+    RECT accent_rc{14, 12, 18, 30};
+    fillRoundRectSolid(hdc, accent_rc, 2, RGB(16, 185, 129));
 
     SetBkMode(hdc, TRANSPARENT);
     HFONT old_font = reinterpret_cast<HFONT>(SelectObject(hdc, font_title_));
@@ -135,44 +142,44 @@ void QueueView::onPaint() {
 
     std::wstring title = L"Tr\u1EA1ng th\u00E1i CPU & Ready Queue (";
     title += (algo_ == AlgorithmType::SRTF) ? L"SRTF)" : L"SJF)";
-    RECT title_rc{12, 8, w - 12, 32};
-    DrawTextW(hdc, title.c_str(), -1, &title_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    RECT title_rc{26, 9, w - 14, 33};
+    DrawTextW(hdc, title.c_str(), -1, &title_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     if (!has_event_) {
         SelectObject(hdc, font_text_);
         SetTextColor(hdc, RGB(100, 116, 139));
-        RECT empty_rc{12, 42, w - 12, h - 12};
+        RECT empty_rc{14, 44, w - 14, h - 14};
         DrawTextW(hdc, L"Ch\u01B0a c\u00F3 d\u1EEF li\u1EC7u trace.\nNh\u1EA5n \"Ch\u1EA1y m\u00F4 ph\u1ECFng\" \u0111\u1EC3 b\u1EAFt \u0111\u1EA7u.",
-                  -1, &empty_rc, DT_CENTER | DT_VCENTER | DT_WORDBREAK);
+                  -1, &empty_rc, DT_CENTER | DT_VCENTER | DT_WORDBREAK | DT_NOPREFIX);
     } else {
-        // Dong thong tin buoc + badge su kien
+        // Hang thong tin buoc + badge su kien
         SelectObject(hdc, font_bold_);
         wchar_t step_buf[128];
         std::swprintf(step_buf, 128, L"B\u01B0\u1EDBc %zu / %zu   |   t = %lld   |   CS: %lld",
                       step_index_ + 1, total_steps_, current_event_.time, current_event_.context_switches);
         SetTextColor(hdc, RGB(51, 65, 85));
-        RECT step_rc{12, 38, w - 115, 62};
-        DrawTextW(hdc, step_buf, -1, &step_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+        RECT step_rc{14, 38, w - 118, 62};
+        DrawTextW(hdc, step_buf, -1, &step_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
-        RECT badge_rc{std::max(12, w - 108), 39, w - 12, 61};
-        HBRUSH badge_br = CreateSolidBrush(eventBadgeColor(current_event_.event_type));
-        FillRect(hdc, &badge_rc, badge_br);
-        DeleteObject(badge_br);
+        RECT badge_rc{std::max(14, w - 110), 39, w - 14, 61};
+        fillRoundRectSolid(hdc, badge_rc, 8, eventBadgeColor(current_event_.event_type));
         SetTextColor(hdc, RGB(255, 255, 255));
         std::wstring ev_w = utf8ToWide(toString(current_event_.event_type));
-        DrawTextW(hdc, ev_w.c_str(), -1, &badge_rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        DrawTextW(hdc, ev_w.c_str(), -1, &badge_rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
         // Khung CPU dang chay
-        RECT cpu_lbl{12, 72, w - 12, 92};
+        RECT cpu_lbl{14, 70, w - 14, 90};
         SetTextColor(hdc, RGB(71, 85, 105));
         SelectObject(hdc, font_text_);
-        DrawTextW(hdc, L"CPU \u0111ang th\u1EF1c thi:", -1, &cpu_lbl, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+        DrawTextW(hdc, L"CPU \u0111ang th\u1EF1c thi:", -1, &cpu_lbl, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
-        RECT cpu_box{12, 95, w - 12, 137};
+        RECT cpu_box{14, 93, w - 14, 137};
         const bool is_idle = (current_event_.running_pid == "IDLE");
-        HBRUSH cpu_br = CreateSolidBrush(is_idle ? RGB(226, 232, 240) : colorForPid(current_event_.running_pid));
-        FillRect(hdc, &cpu_box, cpu_br);
-        DeleteObject(cpu_br);
+        if (is_idle) {
+            fillRoundRect(hdc, cpu_box, 8, RGB(241, 245, 249), RGB(203, 213, 225));
+        } else {
+            fillRoundRectSolid(hdc, cpu_box, 8, colorForPid(current_event_.running_pid));
+        }
 
         SelectObject(hdc, font_bold_);
         SetTextColor(hdc, is_idle ? RGB(71, 85, 105) : RGB(255, 255, 255));
@@ -181,63 +188,60 @@ void QueueView::onPaint() {
             std::swprintf(cpu_txt, 128, L"IDLE (CPU r\u1EA3nh)");
         } else {
             std::wstring pid_w = utf8ToWide(current_event_.running_pid);
-            std::swprintf(cpu_txt, 128, L"%ls   (Remaining: %lld)", pid_w.c_str(), current_event_.remaining_time);
+            std::swprintf(cpu_txt, 128, L"%ls   \u2022   Remaining: %lld", pid_w.c_str(), current_event_.remaining_time);
         }
-        DrawTextW(hdc, cpu_txt, -1, &cpu_box, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        DrawTextW(hdc, cpu_txt, -1, &cpu_box, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
         // Khung Ready Queue
-        RECT rq_lbl{12, 148, w - 12, 168};
+        RECT rq_lbl{14, 146, w - 14, 166};
         SelectObject(hdc, font_text_);
         SetTextColor(hdc, RGB(71, 85, 105));
         DrawTextW(hdc, L"Ready Queue (th\u1EE9 t\u1EF1 \u01B0u ti\u00EAn Min-Heap):", -1, &rq_lbl,
-                  DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+                  DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
-        RECT rq_area{12, 172, w - 12, h - 12};
-        HBRUSH rq_bg = CreateSolidBrush(RGB(248, 250, 252));
-        FillRect(hdc, &rq_area, rq_bg);
-        DeleteObject(rq_bg);
-
-        HPEN rq_pen = CreatePen(PS_SOLID, 1, RGB(203, 213, 225));
-        HPEN old_pen = reinterpret_cast<HPEN>(SelectObject(hdc, rq_pen));
-        HBRUSH null_br = reinterpret_cast<HBRUSH>(GetStockObject(NULL_BRUSH));
-        HBRUSH old_br = reinterpret_cast<HBRUSH>(SelectObject(hdc, null_br));
-        Rectangle(hdc, rq_area.left, rq_area.top, rq_area.right, rq_area.bottom);
-        SelectObject(hdc, old_br);
-        SelectObject(hdc, old_pen);
-        DeleteObject(rq_pen);
+        RECT rq_area{14, 170, w - 14, h - 14};
+        fillRoundRect(hdc, rq_area, 8, RGB(248, 250, 252), RGB(226, 232, 240));
 
         if (current_event_.ready_queue.empty()) {
             SetTextColor(hdc, RGB(148, 163, 184));
-            DrawTextW(hdc, L"(R\u1ED7ng)", -1, &rq_area, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            DrawTextW(hdc, L"(H\u00E0ng \u0111\u1EE3i r\u1ED7ng)", -1, &rq_area, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         } else {
-            int cx = rq_area.left + 8;
-            int cy = rq_area.top + 8;
+            int cx = rq_area.left + 10;
+            int cy = rq_area.top + 10;
             const int chip_w = 64;
             const int chip_h = 28;
+            const int arrow_w = 18;
             SelectObject(hdc, font_bold_);
 
             for (std::size_t i = 0; i < current_event_.ready_queue.size(); ++i) {
-                if (cx + chip_w > rq_area.right - 8) {
-                    cx = rq_area.left + 8;
-                    cy += chip_h + 6;
-                    if (cy + chip_h > rq_area.bottom - 4) {
-                        RECT more_rc{cx, cy, rq_area.right - 8, rq_area.bottom - 4};
+                if (cx + chip_w > rq_area.right - 10) {
+                    cx = rq_area.left + 10;
+                    cy += chip_h + 8;
+                    if (cy + chip_h > rq_area.bottom - 6) {
+                        RECT more_rc{cx, cy, rq_area.right - 10, rq_area.bottom - 6};
                         SetTextColor(hdc, RGB(71, 85, 105));
-                        DrawTextW(hdc, L"...", -1, &more_rc, DT_LEFT | DT_TOP | DT_SINGLELINE);
+                        DrawTextW(hdc, L"...", -1, &more_rc, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
                         break;
                     }
                 }
 
                 RECT chip{cx, cy, cx + chip_w, cy + chip_h};
                 const std::string& pid = current_event_.ready_queue[i];
-                HBRUSH chip_br = CreateSolidBrush(colorForPid(pid));
-                FillRect(hdc, &chip, chip_br);
-                DeleteObject(chip_br);
+                fillRoundRectSolid(hdc, chip, 6, colorForPid(pid));
 
                 SetTextColor(hdc, RGB(255, 255, 255));
                 std::wstring pid_w = utf8ToWide(pid);
-                DrawTextW(hdc, pid_w.c_str(), -1, &chip, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-                cx += chip_w + 8;
+                DrawTextW(hdc, pid_w.c_str(), -1, &chip, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+                cx += chip_w;
+
+                if (i + 1 < current_event_.ready_queue.size() && cx + arrow_w + chip_w <= rq_area.right - 10) {
+                    RECT arr_rc{cx, cy, cx + arrow_w, cy + chip_h};
+                    SetTextColor(hdc, RGB(148, 163, 184));
+                    DrawTextW(hdc, L"\u2192", -1, &arr_rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+                    cx += arrow_w;
+                } else {
+                    cx += 8;
+                }
             }
         }
     }
